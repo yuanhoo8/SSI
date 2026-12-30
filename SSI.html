@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stress-Satisfaction Index (SSI) · Personal check-in</title>
+<style>
+  :root {
+    --ink:#17384a; --muted:#525e60; --paper:#fffcf5; --line:#d7ded8;
+    --green:#176b56; --red:#a33c30; --blue:#27628e;
+  }
+  * { box-sizing:border-box }
+  body {
+    margin:0; color:var(--ink); font:16px/1.5 "Avenir Next","Trebuchet MS",sans-serif;
+    background:radial-gradient(ellipse at top left,#d1e6db,transparent 44%),
+      radial-gradient(ellipse at top right,#f2d7cc,transparent 40%),#f4efe5;
+    background-attachment:fixed;
+  }
+  main { width:min(1160px,96%); margin:20px auto }
+  header,.card { background:var(--paper); border:1px solid #fff; border-radius:22px;
+    padding:clamp(16px,2vw,24px); box-shadow:0 8px 32px #3334240e; min-width:0 }
+  header { display:grid; grid-template-columns:1.4fr 1fr; align-items:center; gap:16px;
+    margin-bottom:16px; background:var(--ink); color:white }
+  header .eyebrow { color:#a1e2cb }
+  h1,h2 { font:600 clamp(1.32rem,2vw,1.6rem)/1.16 Georgia,serif; margin:0 }
+  h1 { font-size:clamp(1.65rem,3vw,2.3rem); margin:5px 0 }
+  p { margin:0 }
+  .eyebrow { font-size:.74rem; color:var(--green); font-weight:bold; text-transform:uppercase; letter-spacing:.13em }
+  .notice { background:#ffffff12; border-radius:14px; padding:14px; font-size:.91rem }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.23fr); gap:16px; align-items:start }
+  .stack,.card,.summary { display:grid; gap:14px; min-width:0 }
+  .stack { gap:16px }
+  .card { gap:12px; grid-template-columns:minmax(0,1fr) }
+  .small,footer { font-size:.88rem; color:var(--muted) }
+  footer { padding:20px; text-align:center }
+  .row,.scale,.actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+  .row,.scale { justify-content:space-between; flex-wrap:nowrap }
+  .scale { color:var(--muted); font-size:.82rem }
+  label,.control { font-weight:600 }
+  .row span { min-width:42px; text-align:center; padding:4px; background:#e9eee9; border-radius:10px }
+  .control { display:grid; gap:6px }
+  button,select,textarea { font:inherit; color:inherit; border-radius:10px; border:1px solid #a9b9b7;
+    background:white; padding:8px 12px; max-width:100%; min-width:0 }
+  textarea { display:block; width:100%; resize:vertical; font-weight:400; margin-top:6px }
+  button,select,summary { cursor:pointer }
+  button { font-size:.9rem; font-weight:bold; min-height:42px; border-radius:24px }
+  button:hover:not(:disabled) { box-shadow:0 0 0 2px #57897f }
+  button:disabled { opacity:.55; cursor:default }
+  .primary { color:white; background:var(--ink); border-color:var(--ink) }
+  :focus-visible { outline:3px solid #246994; outline-offset:4px }
+  summary { font-weight:bold }
+  input[type=range] { appearance:none; width:100%; margin:0; height:28px; cursor:pointer;
+    background:linear-gradient(to right,#cf7c70,#d9d4bf,#4a9a7d) center/100% 8px no-repeat }
+  #stress { background-image:linear-gradient(to right,#4a9a7d,#d9d4bf,#cf7c70) }
+  input::-webkit-slider-thumb { appearance:none; width:23px; height:23px; border:2px solid white;
+    border-radius:50%; background:var(--ink); box-shadow:0 1px 6px #17384a66 }
+  input::-moz-range-thumb { width:20px; height:20px; border:2px solid white;
+    border-radius:50%; background:var(--ink); box-shadow:0 1px 6px #17384a66 }
+  .kpis { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+  .kpi { padding:12px; background:#e4f1e9; border-radius:14px; color:var(--green) }
+  .kpi + .kpi { background:#e7eff5; color:var(--blue) }
+  .kpi strong { display:block; font-size:2rem; line-height:1.2; font-variant-numeric:tabular-nums }
+  .kpi span { font-size:.88rem; font-weight:bold }
+  #statePill { justify-self:start; border-radius:16px; padding:6px 14px; font-size:1rem;
+    background:#e3ecf4; font-weight:bold }
+  #statePill[data-direction="1"] { color:var(--green); background:#dbf1e5 }
+  #statePill[data-direction="-1"] { color:var(--red); background:#f9e4da }
+  .summary strong { display:block; font-size:.88rem; color:var(--green) }
+  .frame { background:#f4f3eb; border:1px solid var(--line); border-radius:18px; padding:22px;
+    position:relative; user-select:none }
+  #quadrant { position:relative; width:100%; aspect-ratio:1.45; min-height:224px }
+  #quadrant svg,#trail { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+  .corner { position:absolute; width:38%; font-size:.78rem; font-weight:bold; line-height:1.3; color:var(--muted) }
+  .right { right:0; text-align:right }
+  .bottom { bottom:0 }
+  .corner span { display:block }
+  #point,.trail-point { position:absolute; transform:translate(-50%,-50%); border-radius:50% }
+  #point { width:36px; height:36px; display:grid; place-items:center; cursor:grab; touch-action:none }
+  #point::after { content:""; width:17px; height:17px; background:var(--ink); border-radius:50%;
+    border:3px solid white; box-shadow:0 0 0 6px #17384a25 }
+  #point:active { cursor:grabbing }
+  .trail-point { width:12px; height:12px; background:#17384a4d }
+  #pointLabel { position:absolute; transform:translateX(-50%); font-size:.8rem; font-weight:bold;
+    padding:5px 8px; border-radius:9px; background:#fffffff5; white-space:nowrap;
+    box-shadow:0 2px 7px #17384a22; pointer-events:none }
+  .axis { font-size:.83rem; text-align:center; font-weight:bold }
+  .breath { display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:center }
+  .stage { height:126px; width:126px; display:grid; place-items:center }
+  #breathOrb { width:68px; height:68px; border-radius:50%; background:radial-gradient(circle at 32% 30%,#f7d7b6,#7cb998 58%,#236187);
+    box-shadow:0 0 0 7px #1d7a631a }
+  .breathPanel { text-align:center; display:grid; gap:8px }
+  .breathPanel .actions { justify-content:center }
+  #breathInstruction { font-weight:bold }
+  #breathCounter { color:var(--green); font-size:1.25rem; font-weight:bold }
+  .method p,.method code { display:block; margin-top:12px; overflow-wrap:anywhere }
+  .method code { background:#eef3ed; padding:10px; border-radius:10px; font-size:.85rem }
+  .filters { display:flex; gap:12px; flex-wrap:wrap; font-size:.88rem }
+  .filters label { display:grid; gap:4px; flex:auto; min-width:0 }
+  #sparkline { width:100%; height:112px; background:#f1f3ed; border-radius:10px }
+  .history-item { padding:12px 0; border-top:1px solid var(--line); overflow-wrap:anywhere }
+  .history-item p { white-space:pre-wrap }
+  #historyList { max-height:420px; overflow:auto }
+  #clearHistory,#storageWarning { color:var(--red) }
+  #saveStatus:empty,#storageWarning:empty { display:none }
+  @media(max-width:980px) {
+    header,.layout { grid-template-columns:minmax(0,1fr) }
+    .stack { display:contents }
+    .inputs { order:1 } .reading { order:2 } .interpretation { order:3 } .map { order:4 }
+    .history { order:5 } .breathing { order:6 } .method { order:7 }
+    main { max-width:720px; margin-top:10px }
+  }
+  @media(max-width:500px) {
+    header,.layout,.card { gap:10px }
+    header { margin-bottom:10px }
+    .corner { font-size:.69rem }
+    .corner span { max-width:100%; overflow-wrap:anywhere }
+    .inputs .actions button { font-size:.82rem; padding:7px 9px }
+    .frame { padding:18px }
+    .kpi { padding:9px }
+    .notice { font-size:.84rem; padding:9px }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="eyebrow">Personal check-in · SSI</div>
+      <h1>Stress-Satisfaction Index</h1>
+      <p>Rate one experience right now. Compare how much stress and satisfaction you feel, then track what changes.</p>
+    </div>
+    <p class="notice"><strong>For self-reflection only.</strong> These scores and descriptions have not been clinically validated. They cannot diagnose burnout, anxiety or depression, or determine medical risk.</p>
+  </header>
+  <noscript>Enable JavaScript to calculate scores and use this check-in.</noscript>
+  <div class="layout">
+    <div class="stack">
+      <section class="card inputs">
+        <h2>Rate the current moment</h2>
+        <div>
+          <label class="row" for="stress">How much stress or pressure do you feel right now?<span id="stressValue" aria-hidden="true">5</span></label>
+          <input id="stress" type="range" min="1" max="10" value="5" aria-describedby="stressScale">
+          <div class="scale" id="stressScale"><span>1 · No stress</span><span>10 · Maximum stress</span></div>
+        </div>
+        <div>
+          <label class="row" for="satisfaction">How satisfied are you with this experience right now?<span id="satisfactionValue" aria-hidden="true">7</span></label>
+          <input id="satisfaction" type="range" min="1" max="10" value="7" aria-describedby="satScale">
+          <div class="scale" id="satScale"><span>1 · No satisfaction</span><span>10 · Completely satisfied</span></div>
+        </div>
+        <p class="small">Use 3 for mild stress or slight satisfaction, 5–6 for moderate, and 8 for very high stress or satisfaction.</p>
+        <details><summary>Add a note (optional)</summary>
+          <label class="small">Activity or context<textarea id="note" rows="2" maxlength="500" placeholder="What was happening?"></textarea></label>
+        </details>
+        <div class="actions">
+          <button id="saveSnapshot" class="primary">Save snapshot</button>
+          <button id="resetInputs">Reset ratings</button>
+        </div>
+        <p class="small">Saved ratings, times and notes may be visible to anyone using this browser profile. Keep sensitive details out of notes.</p>
+        <p id="saveStatus" class="small" role="status"></p>
+        <p id="storageWarning" class="small" role="alert"></p>
+      </section>
+      <section class="card interpretation">
+        <div class="eyebrow">Your check-in</div>
+        <h2 id="statePill"></h2>
+        <div class="summary">
+          <p><strong>Observation</strong><span id="stateSummary"></span></p>
+          <p><strong>Reflection</strong><span id="reflection"></span></p>
+          <p><strong>Optional next step</strong><span id="suggestion"></span></p>
+        </div>
+      </section>
+      <section class="card breathing">
+        <h2>4-4-6 breathing</h2>
+        <p class="small">An optional 56-second reset. Breathe comfortably without forcing it. Skip the hold or stop if it feels uncomfortable.</p>
+        <div class="breath">
+          <div class="stage" aria-hidden="true"><div id="breathOrb"></div></div>
+          <div class="breathPanel">
+            <div><span id="breathInstruction" role="status">Ready</span> <span id="breathCounter"></span></div>
+            <div id="breathCycles" class="small">4 cycles · 14 seconds each</div>
+            <div class="actions"><button id="breathToggle" class="primary">Start</button><button id="breathReset">Reset timer</button></div>
+          </div>
+        </div>
+      </section>
+      <section class="card method">
+        <h2>How SSI works</h2>
+        <div>
+          <p>STR is your stress rating and SAT is your satisfaction rating. Both run from 1 to 10.</p>
+          <code>SSI = 100 × (SAT − STR + 9) / 18</code>
+          <p>SSI measures the difference. At 50 the ratings are equal. Below 50 stress is higher. Above 50 satisfaction is higher.</p>
+          <code>INT = 100 × (SAT + STR − 2) / 18</code>
+          <p>INT measures the combined magnitude of your ratings. Two 1s give 0, two 10s give 100. INT does not establish physiological arousal, energy or exhaustion.</p>
+          <code>BAL = (SAT − STR) / 9</code>
+          <p>Relative balance runs from −1 to +1. It conveys the same difference as SSI. Before rounding, SSI = 50 + 50 × BAL.</p>
+        </div>
+        <details><summary>Scientific basis and limitations</summary>
+          <p>SSI is an experimental two-dimensional self-assessment. It assumes equal weights, linear relationships and comparable intervals between subjective ratings. Research has yet to establish these assumptions.</p>
+          <p>The formulas have been checked across all 100 input combinations. Their psychological meaning, predictive validity and clinical applicability remain unvalidated. The midpoint on the map is a mathematical reference, not a clinical threshold.</p>
+          <p>Use readings for personal reflection, self-monitoring or exploratory research. Interpret changes in light of your circumstances and experience over time.</p>
+        </details>
+      </section>
+    </div>
+    <div class="stack">
+      <section class="card reading">
+        <h2>Current reading</h2>
+        <div class="kpis" role="status" aria-atomic="true">
+          <div class="kpi"><span>SSI · Difference</span><strong id="ssiValue">61</strong></div>
+          <div class="kpi"><span>INT · Combined intensity</span><strong id="intensityValue">56</strong></div>
+        </div>
+        <p id="readingText" class="small" aria-live="polite"></p>
+        <details class="small"><summary>Relative balance (BAL) <span id="balanceValue">+0.22</span></summary>
+          <p>The same difference as SSI, on a scale from −1 to +1.</p>
+        </details>
+      </section>
+      <section class="card map">
+        <h2>Stress and satisfaction map</h2>
+        <p class="axis">INT · 100 at the top</p>
+        <div class="frame">
+          <div id="quadrant" aria-hidden="true">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+              <path fill="#efc6bc" d="M0 50L50 0V50Z"/>
+              <path fill="#a7d6bd" d="M50 0L100 50H50Z"/>
+              <path fill="#efddad" d="M0 50H50V100Z"/>
+              <path fill="#bedbea" d="M50 50H100L50 100Z"/>
+              <path fill="none" stroke="#627c80" stroke-width=".35" d="M0 50L50 0L100 50L50 100Z M0 50H100M50 0V100"/>
+            </svg>
+            <div class="corner">Higher INT<span>Stress higher</span></div>
+            <div class="corner right">Higher INT<span>Satisfaction higher</span></div>
+            <div class="corner bottom">Lower INT<span>Stress higher</span></div>
+            <div class="corner bottom right">Lower INT<span>Satisfaction higher</span></div>
+            <div id="trail"></div>
+            <div id="pointLabel">SSI 61 · INT 56</div><div id="point"></div>
+          </div>
+        </div>
+        <p class="axis">INT · 0 at the bottom</p>
+        <p class="axis">SSI · 0 left &nbsp; / &nbsp; 50 equal &nbsp; / &nbsp; 100 right</p>
+        <p class="small">Drag the dot or use the sliders. The diamond contains all possible readings. Faint dots show your eight most recent visible snapshots.</p>
+      </section>
+      <section class="card history">
+        <h2>Snapshot history</h2>
+        <div class="filters">
+          <label>Show<select id="period"><option value="0">All snapshots</option><option value="7">Past 7 days</option><option value="30">Past 30 days</option></select></label>
+          <label>Keep latest<select id="limit"><option>8</option><option>30</option><option>100</option><option>365</option></select></label>
+          <label>Trend<select id="metric"><option>SSI</option><option>INT</option><option>STR</option><option>SAT</option></select></label>
+        </div>
+        <p class="small" id="historyInfo"></p>
+        <svg id="sparkline" viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="Snapshot trend"></svg>
+        <p class="small" id="trendText"></p>
+        <div id="historyList"></div>
+        <div class="actions"><button id="export">Export visible CSV</button><button id="clearHistory">Clear all history</button></div>
+      </section>
+    </div>
+  </div>
+  <footer>SSI · December 2026 · hongy</footer>
+</main>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  function text(id, value) {
+    const el = $(id);
+    if (el.textContent !== String(value)) el.textContent = value;
+  }
+  const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
+  const {round, abs} = Math;
+
+  function computeMetrics(stress, satisfaction) {
+    const balance = (satisfaction - stress) / 9;
+    return {balance, ssi: 50 + 50 * balance, intensity: 100 * (stress + satisfaction - 2) / 18};
+  }
+
+  function describe(stress, satisfaction) {
+    const gap = satisfaction - stress;
+    const higher = gap > 0 ? 'Satisfaction' : 'Stress';
+    const lower = gap > 0 ? 'stress' : 'satisfaction';
+    return {
+      title: gap ? higher + ' is higher' : 'Equal ratings',
+      observation: gap ? higher + ' exceeds ' + lower + ' by ' + abs(gap) + (abs(gap) === 1 ? ' point.' : ' points.')
+                       : 'You rated stress and satisfaction equally at ' + stress + '/10.',
+      reflection: gap < 0 ? 'What is adding pressure? What would make this experience more manageable?'
+        : gap > 0 ? 'What feels satisfying about this experience? What still takes effort?'
+        : 'What does this combination feel like for you right now?',
+      suggestion: gap < 0 ? 'Consider a short break, adjusting your workload or trying comfortable breathing.'
+        : gap > 0 ? 'Note one part of this experience you would like to repeat.'
+        : 'Record the context and compare it with another moment when your ratings are equal.'
+    };
+  }
+
+  const map = $('quadrant'), point = $('point'), label = $('pointLabel');
+  function placeDot(el, metrics) {
+    el.style.left = metrics.ssi + '%';
+    el.style.top = (100 - metrics.intensity) + '%';
+  }
+  function placeLabel() {
+    const x = point.offsetLeft, y = point.offsetTop;
+    const half = label.offsetWidth / 2 + 2;
+    label.style.left = clamp(x, half, map.clientWidth - half) + 'px';
+    const above = y - label.offsetHeight - 20;
+    label.style.top = (above < 44 ? Math.max(y + 20, 44) : above) + 'px';
+  }
+  function update() {
+    const stress = +$('stress').value, satisfaction = +$('satisfaction').value;
+    const m = computeMetrics(stress, satisfaction);
+    const profile = describe(stress, satisfaction);
+    text('stressValue', stress);
+    text('satisfactionValue', satisfaction);
+    text('ssiValue', round(m.ssi));
+    text('intensityValue', round(m.intensity));
+    text('balanceValue', (m.balance > 0 ? '+' : '') + m.balance.toFixed(2));
+    text('statePill', profile.title);
+    $('statePill').dataset.direction = Math.sign(m.balance);
+    text('stateSummary', 'You reported stress of ' + stress + '/10 and satisfaction of ' + satisfaction + '/10.');
+    text('readingText', profile.observation);
+    text('reflection', profile.reflection);
+    text('suggestion', profile.suggestion);
+    text('pointLabel', 'SSI ' + round(m.ssi) + ' · INT ' + round(m.intensity));
+    placeDot(point, m);
+    placeLabel();
+    text('saveStatus', '');
+  }
+  // Intersect the ray from the center with the diamond before inverting the two scores.
+  function drag(event) {
+    const rect = map.getBoundingClientRect();
+    const dx = clamp((event.clientX - rect.left) / rect.width, 0, 1) - .5;
+    const dy = .5 - clamp((event.clientY - rect.top) / rect.height, 0, 1);
+    const scale = 9 / Math.max(1, 2 * (abs(dx) + abs(dy)));
+    $('stress').value = round(5.5 + scale * (dy - dx));
+    $('satisfaction').value = round(5.5 + scale * (dy + dx));
+    update();
+  }
+  let pointer = null;
+  point.addEventListener('pointerdown', event => {
+    if (pointer !== null || event.button !== 0) return;
+    event.preventDefault();
+    pointer = event.pointerId;
+    if (point.setPointerCapture && event.isTrusted) point.setPointerCapture(pointer);
+    drag(event);
+  });
+  point.addEventListener('pointermove', event => {
+    if (event.pointerId === pointer) drag(event);
+  });
+  for (const name of ['pointerup','pointercancel','lostpointercapture']) {
+    window.addEventListener(name, event => {
+      if (pointer === event.pointerId) pointer = null;
+    });
+  }
+  new ResizeObserver(placeLabel).observe(map);
+  $('stress').oninput = $('satisfaction').oninput = update;
+  $('resetInputs').onclick = () => {
+    $('stress').value = 5;
+    $('satisfaction').value = 7;
+    update();
+  };
+
+  // History uses the original storage key. Rebuild derived fields from validated ratings.
+  const key = 'stress-satisfaction-history-v1';
+  const limitKey = key + '-limit';
+  const period = $('period'), limit = $('limit'), metric = $('metric');
+  let history = [], readFailed = false;
+  function validRating(n) { return Number.isInteger(n) && n >= 1 && n <= 10; }
+  function entry(stress, satisfaction, savedAt, note) {
+    return {stress, satisfaction, savedAt, note, state: describe(stress, satisfaction).title,
+      ...computeMetrics(stress, satisfaction)};
+  }
+  function loadHistory() {
+    try {
+      const cap = localStorage.getItem(limitKey);
+      if ([...limit.options].some(o => o.value === cap)) limit.value = cap;
+      const data = JSON.parse(localStorage.getItem(key) ?? '[]');
+      if (!Array.isArray(data)) throw new Error('Invalid snapshot list');
+      for (const item of data) {
+        if (!item || !validRating(item.stress) || !validRating(item.satisfaction) ||
+            typeof item.savedAt !== 'string' || !Number.isFinite(Date.parse(item.savedAt))) continue;
+        history.push(entry(item.stress, item.satisfaction, item.savedAt,
+          typeof item.note === 'string' ? item.note.slice(0,500) : ''));
+      }
+      if (history.length !== data.length) {
+        text('storageWarning','Some incomplete snapshots were skipped. Saving will keep only valid entries.');
+      }
+      if (history.length > +limit.value) limit.value = '365';
+    } catch {
+      readFailed = true;
+      text('storageWarning','Could not read saved history. New snapshots stay in this tab only. Export before closing.');
+    }
+  }
+  function persist() {
+    if (readFailed) return false;
+    try {
+      localStorage.setItem(key, JSON.stringify(history));
+      localStorage.setItem(limitKey, limit.value);
+      text('storageWarning','');
+      return true;
+    } catch {
+      text('storageWarning','Storage unavailable. Changes may be lost on reload and older data may remain. Export a copy before closing.');
+      return false;
+    }
+  }
+  function visible() {
+    const cutoff = Date.now() - Number(period.value) * 86400000;
+    return history.filter(e => period.value === '0' || Date.parse(e.savedAt) >= cutoff);
+  }
+  function drawTrend(list) {
+    const svg = $('sparkline');
+    svg.replaceChildren();
+    svg.style.display = list.length ? 'block' : 'none';
+    if (!list.length) {
+      text('trendText', history.length ? 'No readings in this period.' : 'Save a snapshot to start a trend.');
+      return;
+    }
+    const field = {SSI:'ssi', INT:'intensity', STR:'stress', SAT:'satisfaction'}[metric.value];
+    const values = list.map(e => e[field]);
+    const ratings = field === 'stress' || field === 'satisfaction';
+    const mean = values.reduce((a,b) => a+b,0) / values.length;
+    const summary = metric.value + ' · First ' + round(values[0]) + ' · Latest ' + round(values.at(-1)) +
+      ' · Mean ' + mean.toFixed(1) + ' · Range ' + round(Math.min(...values)) + '–' + round(Math.max(...values));
+    text('trendText', summary + '. Oldest to newest, equally spaced by snapshot.');
+    svg.setAttribute('aria-label',summary);
+    function shape(name, attrs) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+      for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+      svg.append(el);
+    }
+    const pts = values.map((v,i) => [list.length === 1 ? 300 : 12 + i * 576 / (list.length-1),
+      98 - 86 * (ratings ? (v-1)/9 : v/100)]);
+    shape('polyline',{points:pts.join(' '),fill:'none',stroke:'#176b56','stroke-width':3});
+    for (const [cx,cy] of pts) shape('circle',{cx,cy,r:list.length>50?2:5,fill:'#17384a'});
+  }
+  function renderHistory() {
+    const list = visible();
+    text('historyInfo',list.length + ' shown · ' + history.length + ' of ' + limit.value +
+      ' saved slots used. At the limit, the oldest snapshot is replaced.');
+    $('clearHistory').disabled = !history.length && !readFailed;
+    $('export').disabled = !list.length;
+    $('trail').replaceChildren();
+    for (const item of list.slice(-8)) {
+      const dot = document.createElement('span');
+      dot.className = 'trail-point';
+      placeDot(dot,item);
+      $('trail').append(dot);
+    }
+    drawTrend(list);
+    const container = $('historyList');
+    container.replaceChildren();
+    for (const item of list.reverse()) {
+      const row = document.createElement('div');
+      row.className = 'history-item';
+      const title = document.createElement('strong');
+      title.textContent = item.state + ' · SSI ' + round(item.ssi) + ' · INT ' + round(item.intensity);
+      const details = document.createElement('p');
+      details.className = 'small';
+      details.textContent = 'STR ' + item.stress + ' · SAT ' + item.satisfaction + ' · ' +
+        new Date(item.savedAt).toLocaleString();
+      row.append(title,details);
+      if (item.note) {
+        const note = document.createElement('p');
+        note.textContent = item.note;
+        row.append(note);
+      }
+      container.append(row);
+    }
+  }
+  $('saveSnapshot').onclick = () => {
+    history.push(entry(+$('stress').value,+$('satisfaction').value,new Date().toISOString(),$('note').value.trim()));
+    history = history.slice(-Number(limit.value));
+    $('note').value = '';
+    text('saveStatus',persist() ? 'Snapshot saved in this browser.' : 'Snapshot added to this tab.');
+    renderHistory();
+  };
+  let previousLimit;
+  limit.onchange = () => {
+    const remove = history.length - Number(limit.value);
+    if (remove > 0 && !confirm('Remove the oldest ' + remove + ' snapshots to reduce the history limit?')) {
+      limit.value = previousLimit;
+      return;
+    }
+    previousLimit = limit.value;
+    history = history.slice(-Number(limit.value));
+    persist();
+    renderHistory();
+  };
+  period.onchange = metric.onchange = renderHistory;
+  $('clearHistory').onclick = () => {
+    if (!confirm('Clear all snapshots and notes, including any hidden by the current filter or unreadable entries?')) return;
+    history = [];
+    readFailed = false;
+    text('saveStatus',persist() ? 'All snapshots cleared.' : 'Cleared this tab only.');
+    renderHistory();
+  };
+  $('export').onclick = () => {
+    const rows = [['Time (UTC)','Stress','Satisfaction','SSI','INT','BAL','Note']];
+    for (const item of visible()) {
+      rows.push([new Date(item.savedAt).toISOString(),item.stress,item.satisfaction,
+        round(item.ssi),round(item.intensity),item.balance.toFixed(2),
+        /^\s*[=+@-]/.test(item.note) ? "'" + item.note : item.note]);
+    }
+    const csv = rows.map(row => row.map(v => '"' + String(v).replaceAll('"','""') + '"').join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    a.download = 'SSI-snapshots.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href),1000);
+  };
+
+  // The countdown and breathing animation share one clock, including pauses.
+  const phases = ['Inhale','Hold','Exhale'];
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let elapsed = 0, started = 0, timer = null;
+  function drawBreath() {
+    const t = elapsed / 1000;
+    const cycle = Math.floor(t/14), within = t%14;
+    const phase = within < 4 ? 0 : within < 8 ? 1 : 2;
+    const remaining = Math.ceil([4,8,14][phase] - within);
+    const done = t >= 56, idle = timer === null && !t;
+    const instruction = done ? 'Well done' : idle ? 'Ready' : phases[phase];
+    text('breathInstruction',instruction);
+    text('breathCounter',done || idle ? '' : remaining);
+    text('breathCycles',done ? 'Session complete' : idle ? '4 cycles · 14 seconds each' : 'Cycle ' + (cycle+1) + ' / 4');
+    const size = phase === 0 ? within / 4 : phase === 1 ? 1 : (14-within)/6;
+    $('breathOrb').style.transform = 'scale(' + (motion.matches || done ? 1 : 1 + .5*size) + ')';
+  }
+  function stopTimer() {
+    clearInterval(timer);
+    timer = null;
+  }
+  function tick() {
+    elapsed = Math.min(56000, performance.now() - started);
+    if (elapsed >= 56000) {
+      stopTimer();
+      text('breathToggle','Restart');
+    }
+    drawBreath();
+  }
+  $('breathToggle').onclick = () => {
+    if (timer !== null) {
+      tick();
+      stopTimer();
+      if (elapsed < 56000) text('breathToggle','Resume');
+    } else {
+      if (elapsed >= 56000) elapsed = 0;
+      started = performance.now() - elapsed;
+      timer = setInterval(tick,50);
+      text('breathToggle','Pause');
+      tick();
+    }
+  };
+  $('breathReset').onclick = () => {
+    stopTimer();
+    elapsed = 0;
+    text('breathToggle','Start');
+    drawBreath();
+  };
+  motion.addEventListener('change',drawBreath);
+  loadHistory();
+  previousLimit = limit.value;
+  update();
+  renderHistory();
+})();
+</script>
+</body>
+</html>
